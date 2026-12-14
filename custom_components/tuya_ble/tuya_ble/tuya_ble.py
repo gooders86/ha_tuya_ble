@@ -892,15 +892,18 @@ class TuyaBLEDevice:
         AttributeError among its BLEAK_EXCEPTIONS) used to skip that, and
         _reconnect() then logged "Reconnect failed" with nothing scheduled.
         The device stayed offline until the next user command or a reload.
+        A Bluetooth stack that is already shut down is the exception: Home
+        Assistant is stopping, so no reconnect is queued then.
         """
         try:
             await self._ensure_connected_once()
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as ex:
             if (
                 self._keep_connection
                 and not self._stopped
+                and "Bluetooth is already shutdown" not in str(ex)
                 and not self._reconnect_pending()
             ):
                 self._schedule_reconnect(self._next_backoff())

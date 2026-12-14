@@ -120,3 +120,20 @@ async def test_on_demand_mode_does_not_start_a_reconnect_chain():
 
     schedule.assert_not_called()
     await device.stop()
+
+
+@pytest.mark.asyncio
+async def test_no_reconnect_when_bluetooth_is_shut_down():
+    """Home Assistant is stopping: a dead Bluetooth stack must not be retried."""
+    device = _device()
+
+    with patch.object(
+        device,
+        "_ensure_connected_once",
+        side_effect=BleakError("Bluetooth is already shutdown"),
+    ), patch.object(device, "_schedule_reconnect") as schedule:
+        with pytest.raises(BleakError):
+            await device._ensure_connected()
+
+    schedule.assert_not_called()
+    await device.stop()
